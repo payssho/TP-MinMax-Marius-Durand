@@ -1,0 +1,91 @@
+from __future__ import annotations
+
+import uuid
+from pathlib import Path
+
+from flask import Flask, jsonify, request, send_from_directory
+
+from ai.stub_ai import choose_move_stub
+from game.board import Player
+from game.coords import Cube
+from game.engine import GameState, IllegalMoveError
+
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+
+app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
+games: dict[str, GameState] = {}
+
+
+def _cell_from_list(coords: list[int]) -> Cube:
+    return Cube(coords[0], coords[1], coords[2])
+
+
+def _serialize_ai_result(result) -> dict:
+    return {
+        "best_move": [result.best_move.q, result.best_move.r, result.best_move.s],
+        "top_moves": [
+            {
+                "cell": [m.cell.q, m.cell.r, m.cell.s],
+                "score": m.score,
+                "label": m.label,
+            }
+            for m in result.top_moves
+        ],
+        "nodes_explored": result.nodes_explored,
+        "depth": result.depth,
+    }
+
+
+@app.get("/")
+def index():
+    return send_from_directory(FRONTEND_DIR, "index.html")
+
+
+@app.post("/api/games")
+def create_game():
+    game_id = str(uuid.uuid4())
+    games[game_id] = GameState()
+    return jsonify({"game_id": game_id, "state": games[game_id].to_dict()})
+
+
+@app.get("/api/games/<game_id>")
+def get_game(game_id: str):
+    state = games.get(game_id)
+    if not state:
+        return jsonify({"error": "Game not found"}), 404
+    return jsonify(state.to_dict())
+
+
+@app.post("/api/games/<game_id>/move")
+def play_move(game_id: str):
+    state = games.get(game_id)
+    if not state:
+        return jsonify({"error": "Game not found"}), 404
+    data = request.get_json()
+    try:
+        cell = _cell_from_list(data["cell"])
+        state.play_move(cell)
+    except (IllegalMoveError, KeyError, ValueError) as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify(state.to_dict())
+
+
+@app.post("/api/games/<game_id>/ai-move")
+def ai_move(game_id: str):
+    state = games.get(game_id)
+    if not state:
+        return jsonify({"error": "Game not found"}), 404
+    if state.is_over:
+        return jsonify({"error": "Game is over"}), 400
+    if state.current_player != Player.AI:
+        return jsonify({"error": "Not AI turn"}), 400
+    result = choose_move_stub(state)
+    state.play_move(result.best_move)
+    return jsonify({
+        "state": state.to_dict(),
+        "ai_analysis": _serialize_ai_result(result),
+    })
+
+
+if __name__ == "__main__":
+    app.run(debug=True, port=5000)
