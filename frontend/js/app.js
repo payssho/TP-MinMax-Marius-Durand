@@ -5,10 +5,11 @@ const AI_THINK_MS = 900;
 const HIGHLIGHT_MS = 2200;
 
 let gameId = null;
+let gameMode = "pve"; // "pve" | "pvp"
 let selectedPlace = null;
 let lastState = null;
 let lastAnalysis = null;
-let aiHighlight = null; // [row, col] case placée par l'IA
+let aiHighlight = null;
 let highlightTimer = null;
 
 function sleep(ms) {
@@ -24,30 +25,43 @@ async function api(path, options = {}) {
   return res.json();
 }
 
+function playerLabel(player) {
+  if (gameMode === "pvp") {
+    return player === "human" ? "Joueur 1" : "Joueur 2";
+  }
+  return player === "human" ? "Humain" : "IA";
+}
+
+function opponentWord() {
+  return gameMode === "pvp" ? "l'adversaire" : "l'IA";
+}
+
 function updateStatus(state) {
   const el = document.getElementById("status");
   if (state.winner) {
-    el.textContent = `Quarto ! Victoire : ${state.winner === "human" ? "Humain" : "IA"}`;
+    el.textContent = `Quarto ! Victoire : ${playerLabel(state.winner)}`;
   } else if (state.is_over) {
     el.textContent = "Match nul";
   } else if (state.awaiting === "pick") {
-    el.textContent = state.current_player === "human"
-      ? "À vous : choisissez une pièce pour l'IA"
-      : "L'IA choisit une pièce...";
+    el.textContent = `À ${playerLabel(state.current_player)} : choisissez une pièce pour ${opponentWord()}`;
   } else if (selectedPlace) {
     el.textContent = state.available_pieces.length > 0
-      ? "Pièce placée — choisissez une pièce à donner à l'IA"
+      ? `Pièce placée — choisissez une pièce à donner à ${opponentWord()}`
       : "Dernière pièce…";
-  } else if (state.current_player === "ai") {
+  } else if (gameMode === "pve" && state.current_player === "ai") {
     el.textContent = "L'IA réfléchit…";
   } else {
-    el.textContent = "À vous : placez la pièce reçue sur une case vide";
+    el.textContent = `À ${playerLabel(state.current_player)} : placez la pièce reçue sur une case vide`;
   }
 }
 
 function refreshUI(state, analysis = null) {
   lastState = state;
   if (analysis !== null) lastAnalysis = analysis;
+
+  const interactiveTurn =
+    !state.is_over && (gameMode === "pvp" || state.current_player === "human");
+
   renderBoard(
     document.getElementById("board"),
     document.getElementById("piece-pool"),
@@ -55,9 +69,19 @@ function refreshUI(state, analysis = null) {
     state,
     onHumanAction,
     selectedPlace,
-    aiHighlight
+    aiHighlight,
+    interactiveTurn
   );
-  renderAIPanel(document.getElementById("ai-panel"), lastAnalysis);
+
+  const aiPanel = document.getElementById("ai-panel");
+  if (gameMode === "pve") {
+    aiPanel.classList.remove("hidden");
+    renderAIPanel(aiPanel, lastAnalysis);
+  } else {
+    aiPanel.classList.remove("hidden");
+    aiPanel.innerHTML =
+      "<h3>Mode 2 joueurs</h3><p class=\"hint\">Les deux joueurs jouent à tour de rôle sur le même écran. Pas d'analyse IA.</p>";
+  }
   updateStatus(state);
 }
 
@@ -86,7 +110,7 @@ async function submitMove(body) {
   });
   selectedPlace = null;
   refreshUI(state);
-  if (!state.is_over && state.current_player === "ai") {
+  if (!state.is_over && gameMode === "pve" && state.current_player === "ai") {
     await sleep(AI_THINK_MS);
     await triggerAIMove();
   }
@@ -102,6 +126,12 @@ async function triggerAIMove() {
 
 async function onHumanAction(action) {
   const stateRes = lastState || await api(`/api/games/${gameId}`);
+
+  // En PvP et PvE, les deux joueurs humains (ou humain seul) utilisent les clics
+  // En PvE, le tour "ai" est géré par triggerAIMove — on ignore les clics
+  if (gameMode === "pve" && stateRes.current_player === "ai" && !stateRes.is_over) {
+    return;
+  }
 
   if (stateRes.awaiting === "pick") {
     if (action.type !== "give") return;
@@ -131,13 +161,42 @@ async function onHumanAction(action) {
   }
 }
 
-async function init() {
-  const data = await api("/api/games", { method: "POST" });
+function showMenu() {
+  document.getElementById("menu-screen").classList.remove("hidden");
+  document.getElementById("game-screen").classList.add("hidden");
+  gameId = null;
+  lastState = null;
+  lastAnalysis = null;
+  selectedPlace = null;
+  aiHighlight = null;
+  if (highlightTimer) clearTimeout(highlightTimer);
+}
+
+async function startGame(mode) {
+  gameMode = mode;
+  const data = await api("/api/games", {
+    method: "POST",
+    body: JSON.stringify({ mode }),
+  });
   gameId = data.game_id;
   selectedPlace = null;
   lastAnalysis = null;
   aiHighlight = null;
+
+  document.getElementById("menu-screen").classList.add("hidden");
+  document.getElementById("game-screen").classList.remove("hidden");
+  document.getElementById("game-subtitle").textContent =
+    mode === "pvp" ? "Humain vs Humain" : "Humain vs Bot";
+
   refreshUI(data.state);
+}
+
+function init() {
+  document.querySelectorAll(".btn-mode").forEach((btn) => {
+    btn.addEventListener("click", () => startGame(btn.dataset.mode));
+  });
+  document.getElementById("btn-menu")?.addEventListener("click", showMenu);
+  showMenu();
 }
 
 init();

@@ -3,12 +3,24 @@ import { renderPiece } from "./pieces.js";
 const CELL = 80;
 const PAD = 20;
 
-export function renderBoard(boardEl, poolEl, pendingEl, state, onAction, selectedPlace = null, aiHighlight = null) {
+/**
+ * @param interactiveTurn {boolean} true si le joueur courant peut cliquer (humain en PvE, les deux en PvP)
+ */
+export function renderBoard(
+  boardEl,
+  poolEl,
+  pendingEl,
+  state,
+  onAction,
+  selectedPlace = null,
+  aiHighlight = null,
+  interactiveTurn = true
+) {
   boardEl.innerHTML = "";
   poolEl.innerHTML = "";
   pendingEl.innerHTML = "";
 
-  const { board, available_pieces, pending_piece, valid_moves, current_player, winner, awaiting } = state;
+  const { board, available_pieces, pending_piece, valid_moves, winner, awaiting } = state;
   const validPlaces = new Set(
     valid_moves.filter((m) => m.place).map((m) => m.place.join(","))
   );
@@ -17,15 +29,21 @@ export function renderBoard(boardEl, poolEl, pendingEl, state, onAction, selecte
   );
   const selectedKey = selectedPlace ? selectedPlace.join(",") : null;
   const aiKey = aiHighlight ? aiHighlight.join(",") : null;
-  const canPlace = awaiting === "place" && current_player === "human" && !winner;
+  const canAct = interactiveTurn && !winner;
+  const canPlace = awaiting === "place" && canAct;
 
-  // Zone fixe : uniquement l'aperçu de la pièce à placer (messages → header)
-  if (pending_piece && canPlace) {
+  // Mini zone pièce : aperçu si à placer (pas encore posée), sinon emplacement vide
+  if (pending_piece && awaiting === "place" && !selectedPlace) {
     const mini = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     mini.setAttribute("width", "48");
     mini.setAttribute("height", "64");
     pendingEl.appendChild(mini);
     renderPiece(mini, 24, 42, 40, pending_piece);
+  } else {
+    const placeholder = document.createElement("div");
+    placeholder.className = "pending-placeholder";
+    placeholder.innerHTML = `<span class="pending-slot" aria-hidden="true"></span>`;
+    pendingEl.appendChild(placeholder);
   }
 
   for (let r = 0; r < 4; r++) {
@@ -62,7 +80,7 @@ export function renderBoard(boardEl, poolEl, pendingEl, state, onAction, selecte
   }
 
   const availableById = new Map(available_pieces.map((p) => [p.id, p]));
-  const canPick = awaiting === "pick" && current_player === "human" && !winner;
+  const canPick = awaiting === "pick" && canAct;
   const canGiveAfterPlace = canPlace && !!selectedPlace && available_pieces.length > 0;
 
   for (let id = 0; id < 16; id++) {

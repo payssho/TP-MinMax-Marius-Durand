@@ -20,6 +20,7 @@ class GameState:
     winner: bool = False
     winner_player: Player | None = None
     history: list[dict] = field(default_factory=list)
+    mode: str = "pve"  # "pve" | "pvp"
 
     @property
     def awaiting(self) -> str:
@@ -91,6 +92,7 @@ class GameState:
             "current_player": self.current_player.value,
             "winner": self.winner_player.value if self.winner_player else None,
             "is_over": self.is_over,
+            "mode": self.mode,
             "valid_moves": [
                 m.to_dict() for m in valid_moves(
                     self.board, self.available_pieces, self.pending_piece
@@ -111,4 +113,5 @@ class GameState:
             winner=data["winner"] is not None,
             winner_player=Player(data["winner"]) if data["winner"] else None,
             history=data.get("history", []),
+            mode=data.get("mode", "pve"),
         )

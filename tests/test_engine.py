@@ -13,6 +13,13 @@ def test_initial_state_human_picks_first():
     assert g.pending_piece is None
     assert g.awaiting == "pick"
     assert len(g.available_pieces) == 16
+    assert g.mode == "pve"
+
+
+def test_pvp_mode():
+    g = GameState(mode="pvp")
+    assert g.mode == "pvp"
+    assert g.to_dict()["mode"] == "pvp"
 
 
 def test_pick_then_ai_turn():

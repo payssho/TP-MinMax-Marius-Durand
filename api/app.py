@@ -46,8 +46,12 @@ def index():
 
 @app.post("/api/games")
 def create_game():
+    data = request.get_json(silent=True) or {}
+    mode = data.get("mode", "pve")
+    if mode not in ("pve", "pvp"):
+        return jsonify({"error": "mode must be 'pve' or 'pvp'"}), 400
     game_id = str(uuid.uuid4())
-    games[game_id] = GameState()
+    games[game_id] = GameState(mode=mode)
     return jsonify({"game_id": game_id, "state": games[game_id].to_dict()})
 
 
@@ -78,6 +82,8 @@ def ai_move(game_id: str):
     state = games.get(game_id)
     if not state:
         return jsonify({"error": "Game not found"}), 404
+    if state.mode == "pvp":
+        return jsonify({"error": "AI moves disabled in PvP mode"}), 400
     if state.is_over:
         return jsonify({"error": "Game is over"}), 400
     if state.current_player != Player.AI:

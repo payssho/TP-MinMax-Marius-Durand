@@ -47,7 +47,9 @@ function palette(light) {
         hole: "#1a120c",
         holeInner: "#0a0705",
         leftFace: "#c9b088",
-        rightFace: "#a08050",
+        rightFace: "#8f6a3e",
+        frontFace: "#b89560",
+        topSolid: "#f0e0c0",
       }
     : {
         side: `url(#${GRAD_IDS.darkSide})`,
@@ -56,133 +58,155 @@ function palette(light) {
         hole: "#120c08",
         holeInner: "#050403",
         leftFace: "#5a3820",
-        rightFace: "#3d2512",
+        rightFace: "#2e1a0c",
+        frontFace: "#4a2e18",
+        topSolid: "#8a6040",
       };
-}
-
-function drawTopHighlight(g, piece, rx, ryTop, topY, pal) {
-  if (piece.round) {
-    g.appendChild(el("ellipse", {
-      cx: -rx * 0.22,
-      cy: topY - ryTop * 0.12,
-      rx: rx * 0.32,
-      ry: ryTop * 0.22,
-      fill: "rgba(255,255,255,0.18)",
-    }));
-  }
 }
 
 function renderRoundPiece(g, piece, rx, ryTop, bodyH, footY, pal) {
   const topY = footY - bodyH;
 
   g.appendChild(el("ellipse", {
-    cx: 0, cy: footY + 3, rx: rx * 1.05, ry: ryTop * 0.85,
+    cx: 0, cy: footY + 3, rx: rx * 1.08, ry: ryTop * 0.9,
     fill: "rgba(0,0,0,0.4)",
   }));
 
-  // Corps toujours opaque
+  // Corps cylindre opaque (couleurs solides, pas de gradient SVG)
   g.appendChild(el("rect", {
     x: -rx, y: topY, width: rx * 2, height: bodyH,
-    fill: pal.side,
+    fill: pal.frontFace,
+  }));
+  // Ombre latérale pour le volume
+  g.appendChild(el("rect", {
+    x: rx * 0.35, y: topY, width: rx * 0.65, height: bodyH,
+    fill: pal.rightFace,
+    opacity: 0.55,
   }));
   g.appendChild(el("ellipse", {
     cx: 0, cy: footY, rx, ry: ryTop,
-    fill: pal.side,
+    fill: pal.frontFace,
   }));
 
   // Dessus opaque
   g.appendChild(el("ellipse", {
     cx: 0, cy: topY, rx, ry: ryTop,
-    fill: pal.top, stroke: pal.rim, "stroke-width": 1.2,
+    fill: pal.topSolid, stroke: pal.rim, "stroke-width": 1.2,
   }));
-  drawTopHighlight(g, piece, rx, ryTop, topY, pal);
 
-  // Creux = trou centré sur le dessus uniquement
-  if (!piece.solid) {
-    const holeRx = rx * 0.45;
-    const holeRy = ryTop * 0.45;
+  if (piece.solid) {
+    g.appendChild(el("ellipse", {
+      cx: -rx * 0.22, cy: topY - ryTop * 0.12,
+      rx: rx * 0.32, ry: ryTop * 0.22,
+      fill: "rgba(255,255,255,0.18)",
+    }));
+  } else {
+    // Creux = trou sur le dessus uniquement
+    const holeRx = rx * 0.42;
+    const holeRy = ryTop * 0.42;
     g.appendChild(el("ellipse", {
       cx: 0, cy: topY, rx: holeRx, ry: holeRy,
       fill: pal.hole,
     }));
     g.appendChild(el("ellipse", {
-      cx: 0, cy: topY + holeRy * 0.2, rx: holeRx * 0.72, ry: holeRy * 0.45,
+      cx: 0, cy: topY + holeRy * 0.22, rx: holeRx * 0.7, ry: holeRy * 0.42,
       fill: pal.holeInner,
+    }));
+    // Anneau du bord du trou
+    g.appendChild(el("ellipse", {
+      cx: 0, cy: topY, rx: holeRx, ry: holeRy,
+      fill: "none", stroke: pal.rim, "stroke-width": 1,
     }));
   }
 }
 
 function renderSquarePiece(g, piece, hw, depth, bodyH, footY, pal) {
   const topY = footY - bodyH;
-  const skew = depth * 0.55;
+  // Perspective isométrique plus marquée → faces latérales bien visibles
+  const skewX = depth * 0.65;
+  const skewY = depth;
 
-  // Coin arrière (haut de l'écran) et avant (bas = vers le spectateur)
   const bl = [-hw, footY];
   const br = [hw, footY];
-  const fl = [-hw + skew, footY + depth];
-  const fr = [hw + skew, footY + depth];
+  const fl = [-hw + skewX, footY + skewY];
+  const fr = [hw + skewX, footY + skewY];
 
   const tbl = [-hw, topY];
   const tbr = [hw, topY];
-  const tfl = [-hw + skew, topY + depth];
-  const tfr = [hw + skew, topY + depth];
+  const tfl = [-hw + skewX, topY + skewY];
+  const tfr = [hw + skewX, topY + skewY];
 
   g.appendChild(el("ellipse", {
-    cx: skew / 2, cy: footY + depth + 4, rx: hw * 1.15, ry: depth * 0.9,
+    cx: skewX / 2, cy: footY + skewY + 4, rx: hw * 1.2, ry: skewY * 0.85,
     fill: "rgba(0,0,0,0.4)",
   }));
 
-  // Bloc plein : 3 faces visibles (gauche, droite, avant)
+  // 3 faces opaques (couleurs solides — pas de gradient SVG fragile)
   g.appendChild(el("polygon", {
     points: [...bl, ...fl, ...tfl, ...tbl].join(" "),
-    fill: pal.leftFace, stroke: pal.rim, "stroke-width": 0.8,
+    fill: pal.leftFace,
+    stroke: pal.rim,
+    "stroke-width": 1,
   }));
   g.appendChild(el("polygon", {
     points: [...br, ...fr, ...tfr, ...tbr].join(" "),
-    fill: pal.rightFace, stroke: pal.rim, "stroke-width": 0.8,
+    fill: pal.rightFace,
+    stroke: pal.rim,
+    "stroke-width": 1,
   }));
-  // Face avant — sans elle le carré paraît « ouvert / à moitié vide »
   g.appendChild(el("polygon", {
     points: [...fl, ...fr, ...tfr, ...tfl].join(" "),
-    fill: pal.side, stroke: pal.rim, "stroke-width": 0.8,
+    fill: pal.frontFace,
+    stroke: pal.rim,
+    "stroke-width": 1,
   }));
 
-  // Dessus opaque
-  g.appendChild(el("polygon", {
-    points: [...tbl, ...tbr, ...tfr, ...tfl].join(" "),
-    fill: pal.top, stroke: pal.rim, "stroke-width": 1.2,
-  }));
-  g.appendChild(el("polygon", {
-    points: [
-      tbl[0] + hw * 0.15, tbl[1] + depth * 0.2,
-      tbr[0] - hw * 0.15, tbr[1] + depth * 0.2,
-      tbr[0] - hw * 0.05, tbr[1] + depth * 0.45,
-      tbl[0] + hw * 0.25, tbl[1] + depth * 0.45,
-    ].join(" "),
-    fill: "rgba(255,255,255,0.12)",
-  }));
-
-  // Creux = trou sur le dessus uniquement (structure du bloc reste pleine)
-  if (!piece.solid) {
-    const holeHw = hw * 0.4;
-    const holeDepth = depth * 0.4;
-    const cy = topY + depth * 0.3;
-    const htl = [-holeHw, cy];
-    const htr = [holeHw, cy];
-    const hfl = [-holeHw + skew * 0.4, cy + holeDepth];
-    const hfr = [holeHw + skew * 0.4, cy + holeDepth];
+  // Dessus : toujours opaque ; trou = découpe evenodd si creux
+  if (piece.solid) {
     g.appendChild(el("polygon", {
-      points: [...htl, ...htr, ...hfr, ...hfl].join(" "),
-      fill: pal.hole,
+      points: [...tbl, ...tbr, ...tfr, ...tfl].join(" "),
+      fill: pal.topSolid,
       stroke: pal.rim,
-      "stroke-width": 0.8,
+      "stroke-width": 1.2,
     }));
     g.appendChild(el("polygon", {
       points: [
-        htl[0] * 0.55, htl[1] + holeDepth * 0.15,
-        htr[0] * 0.55, htr[1] + holeDepth * 0.15,
-        hfr[0] * 0.55, hfr[1] - holeDepth * 0.1,
-        hfl[0] * 0.55, hfl[1] - holeDepth * 0.1,
+        tbl[0] + hw * 0.18, tbl[1] + skewY * 0.22,
+        tbr[0] - hw * 0.12, tbr[1] + skewY * 0.22,
+        tbr[0] - hw * 0.02, tbr[1] + skewY * 0.48,
+        tbl[0] + hw * 0.28, tbl[1] + skewY * 0.48,
+      ].join(" "),
+      fill: "rgba(255,255,255,0.14)",
+    }));
+  } else {
+    const holeHw = hw * 0.38;
+    const holeD = skewY * 0.38;
+    const cy = topY + skewY * 0.28;
+    const htl = [-holeHw, cy];
+    const htr = [holeHw, cy];
+    const hfl = [-holeHw + skewX * 0.38, cy + holeD];
+    const hfr = [holeHw + skewX * 0.38, cy + holeD];
+
+    const outer = `M ${tbl.join(" ")} L ${tbr.join(" ")} L ${tfr.join(" ")} L ${tfl.join(" ")} Z`;
+    const inner = `M ${htl.join(" ")} L ${htr.join(" ")} L ${hfr.join(" ")} L ${hfl.join(" ")} Z`;
+    g.appendChild(el("path", {
+      d: `${outer} ${inner}`,
+      fill: pal.topSolid,
+      stroke: pal.rim,
+      "stroke-width": 1.2,
+      "fill-rule": "evenodd",
+    }));
+    // Fond du trou (noir) — la structure du bloc reste pleine en dessous
+    g.appendChild(el("polygon", {
+      points: [...htl, ...htr, ...hfr, ...hfl].join(" "),
+      fill: pal.hole,
+    }));
+    g.appendChild(el("polygon", {
+      points: [
+        htl[0] * 0.55, htl[1] + holeD * 0.2,
+        htr[0] * 0.55, htr[1] + holeD * 0.2,
+        hfr[0] * 0.5, hfr[1] - holeD * 0.05,
+        hfl[0] * 0.5, hfl[1] - holeD * 0.05,
       ].join(" "),
       fill: pal.holeInner,
     }));
@@ -209,8 +233,8 @@ export function renderPiece(parent, cx, cy, size, piece, { interactive = false, 
     const ryTop = size * 0.11;
     renderRoundPiece(g, piece, rx, ryTop, bodyH, footY, pal);
   } else {
-    const hw = size * 0.28;
-    const depth = size * 0.14;
+    const hw = size * 0.27;
+    const depth = size * 0.2; // plus d'épaisseur isométrique
     renderSquarePiece(g, piece, hw, depth, bodyH, footY, pal);
   }
 
