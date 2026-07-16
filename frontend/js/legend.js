@@ -8,6 +8,7 @@ const EXAMPLES = [
 ];
 
 function fillLegend(root = document) {
+  if (!root) return;
   const items = root.querySelectorAll(".legend-item");
   items.forEach((item, i) => {
     const svg = item.querySelector(".legend-svg");
@@ -19,18 +20,19 @@ function fillLegend(root = document) {
   });
 }
 
+function openRules() {
+  const dialog = document.getElementById("rules-dialog");
+  fillLegend(dialog);
+  dialog?.showModal();
+}
+
 function initLegend() {
   const dialog = document.getElementById("rules-dialog");
-  const btnOpen = document.getElementById("btn-rules");
   const btnClose = document.getElementById("btn-close-rules");
 
-  fillLegend(document.getElementById("menu-screen") || document);
-  fillLegend(dialog || document);
+  document.getElementById("btn-rules")?.addEventListener("click", openRules);
+  document.getElementById("btn-rules-menu")?.addEventListener("click", openRules);
 
-  btnOpen?.addEventListener("click", () => {
-    fillLegend(dialog);
-    dialog?.showModal();
-  });
   btnClose?.addEventListener("click", () => dialog?.close());
   dialog?.addEventListener("click", (e) => {
     if (e.target === dialog) dialog.close();
