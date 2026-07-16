@@ -2,19 +2,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from game.coords import Cube
+from game.rules import Move
 
 
 @dataclass(frozen=True)
 class MoveScore:
-    cell: Cube
+    move: Move
     score: float
-    label: str  # ex: "Sécurise l'orbite nord-est"
+    label: str
 
 
 @dataclass(frozen=True)
 class AIResult:
-    best_move: Cube
-    top_moves: list[MoveScore]  # 3 meilleurs, triés desc
+    best_move: Move
+    top_moves: list[MoveScore]
     nodes_explored: int
     depth: int

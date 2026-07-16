@@ -2,18 +2,21 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <title>Orbital</title>
+  <title>Quarto</title>
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
   <header>
-    <h1>Orbital</h1>
-    <p class="subtitle">Jeu hexagonal à drift gravitationnel — Humain vs IA</p>
+    <h1>Quarto</h1>
+    <p class="subtitle">Alignez 4 pièces partageant un attribut — Humain vs IA</p>
   </header>
   <main>
-    <section id="board-section">
-      <svg id="board" viewBox="-200 -200 400 400"></svg>
+    <section id="game-section">
+      <div id="pending-area"></div>
+      <svg id="board" viewBox="0 0 360 360"></svg>
       <div id="status"></div>
+      <h3 class="pool-title">Réserve</h3>
+      <svg id="piece-pool" viewBox="0 0 320 320"></svg>
     </section>
     <aside id="ai-panel"></aside>
   </main>

@@ -1,42 +1,63 @@
-import { cubeToPixel, hexPoints } from "./hex.js";
+import { renderPiece } from "./pieces.js";
 
-const PLAYER_COLORS = { human: "#3b82f6", ai: "#ef4444" };
+const CELL = 80;
+const PAD = 20;
 
-export function renderBoard(svgEl, state, onCellClick) {
-  svgEl.innerHTML = "";
-  const { board, valid_moves, current_player, winner } = state;
-  const radius = board.radius;
-  const cells = [];
-  for (let q = -radius; q <= radius; q++) {
-    for (let r = Math.max(-radius, -q - radius); r <= Math.min(radius, -q + radius); r++) {
-      cells.push([q, r, -q - r]);
+export function renderBoard(boardEl, poolEl, pendingEl, state, onAction) {
+  boardEl.innerHTML = "";
+  poolEl.innerHTML = "";
+  pendingEl.innerHTML = "";
+
+  const { board, available_pieces, pending_piece, valid_moves, current_player, winner, awaiting } = state;
+  const validPlaces = new Set(
+    valid_moves.filter((m) => m.place).map((m) => m.place.join(","))
+  );
+  const validGives = new Set(valid_moves.map((m) => m.give));
+
+  if (pending_piece && current_player === "human" && !winner) {
+    pendingEl.textContent = "Pièce à placer (choisie par l'IA) :";
+    const mini = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    mini.setAttribute("width", "48");
+    mini.setAttribute("height", "48");
+    pendingEl.appendChild(mini);
+    renderPiece(mini, 24, 28, 40, pending_piece);
+  } else if (awaiting === "pick" && current_player === "human" && !winner) {
+    pendingEl.textContent = "Choisissez une pièce à donner à l'IA.";
+  }
+
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      const x = PAD + c * CELL + CELL / 2;
+      const y = PAD + r * CELL + CELL / 2;
+      const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      rect.setAttribute("x", String(PAD + c * CELL));
+      rect.setAttribute("y", String(PAD + r * CELL));
+      rect.setAttribute("width", String(CELL - 4));
+      rect.setAttribute("height", String(CELL - 4));
+      rect.classList.add("board-cell");
+      const key = `${r},${c}`;
+      const piece = board.grid[r][c];
+      if (!piece && validPlaces.has(key) && current_player === "human" && !winner) {
+        rect.classList.add("playable");
+        rect.addEventListener("click", () => onAction({ type: "place", row: r, col: c }));
+      }
+      boardEl.appendChild(rect);
+      if (piece) {
+        renderPiece(boardEl, x, y, 50, piece);
+      }
     }
   }
-  const validSet = new Set(valid_moves.map((c) => c.join(",")));
 
-  cells.forEach(([q, r, s]) => {
-    const { x, y } = cubeToPixel(q, r);
-    const key = `${q},${r},${s}`;
-    const stack = board.stacks[key] || [];
-    const polygon = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
-    polygon.setAttribute("points", hexPoints(x, y));
-    polygon.classList.add("hex-cell");
-    if (q === 0 && r === 0 && s === 0) polygon.classList.add("hex-center");
-    if (validSet.has(key) && current_player === "human" && !winner) {
-      polygon.classList.add("hex-playable");
-      polygon.addEventListener("click", () => onCellClick([q, r, s]));
-    }
-    svgEl.appendChild(polygon);
-
-    if (stack.length > 0) {
-      const owner = stack[stack.length - 1];
-      const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-      circle.setAttribute("cx", x);
-      circle.setAttribute("cy", y);
-      circle.setAttribute("r", 10 + stack.length * 2);
-      circle.setAttribute("fill", PLAYER_COLORS[owner]);
-      circle.setAttribute("class", "hex-piece");
-      svgEl.appendChild(circle);
+  available_pieces.forEach((piece, i) => {
+    const col = i % 4;
+    const row = Math.floor(i / 4);
+    const x = 40 + col * 80;
+    const y = 50 + row * 80;
+    const g = renderPiece(poolEl, x, y, 44, piece, {
+      interactive: validGives.has(piece.id) && current_player === "human" && !winner,
+    });
+    if (validGives.has(piece.id) && current_player === "human" && !winner) {
+      g.addEventListener("click", () => onAction({ type: "give", pieceId: piece.id }));
     }
   });
 }

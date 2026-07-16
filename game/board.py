@@ -3,7 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 
-from game.coords import Cube, all_cells, to_key, CENTER
+from game.piece import Piece
+from game.pos import BOARD_SIZE, Pos
 
 
 class Player(str, Enum):
@@ -16,43 +17,46 @@ class Player(str, Enum):
 
 @dataclass
 class Board:
-    radius: int = 3
-    stacks: dict[str, list[Player]] = field(default_factory=dict)
+    grid: list[list[Piece | None]] = field(default_factory=lambda: [
+        [None for _ in range(BOARD_SIZE)] for _ in range(BOARD_SIZE)
+    ])
 
-    def _key(self, cell: Cube) -> str:
-        return to_key(cell)
-
-    def in_bounds(self, cell: Cube) -> bool:
-        return max(abs(cell.q), abs(cell.r), abs(cell.s)) <= self.radius
-
-    def is_empty(self, cell: Cube) -> bool:
-        return len(self.get_stack(cell)) == 0
-
-    def get_stack(self, cell: Cube) -> list[Player]:
-        return list(self.stacks.get(self._key(cell), []))
-
-    def top_owner(self, cell: Cube) -> Player | None:
-        stack = self.get_stack(cell)
-        return stack[-1] if stack else None
-
-    def place(self, cell: Cube, player: Player) -> None:
-        if not self.in_bounds(cell):
+    def get(self, pos: Pos) -> Piece | None:
+        if not pos.in_bounds():
             raise ValueError("Out of bounds")
-        key = self._key(cell)
-        self.stacks.setdefault(key, []).append(player)
+        return self.grid[pos.row][pos.col]
 
-    def occupied_cells(self) -> list[Cube]:
-        return [c for c in all_cells(self.radius) if not self.is_empty(c)]
+    def place(self, pos: Pos, piece: Piece) -> None:
+        if not pos.in_bounds():
+            raise ValueError("Out of bounds")
+        if self.grid[pos.row][pos.col] is not None:
+            raise ValueError("Cell occupied")
+        self.grid[pos.row][pos.col] = piece
+
+    def empty_cells(self) -> list[Pos]:
+        return [
+            Pos(r, c)
+            for r in range(BOARD_SIZE)
+            for c in range(BOARD_SIZE)
+            if self.grid[r][c] is None
+        ]
+
+    def is_full(self) -> bool:
+        return len(self.empty_cells()) == 0
 
     def to_dict(self) -> dict:
         return {
-            "radius": self.radius,
-            "stacks": {k: [p.value for p in v] for k, v in self.stacks.items()},
+            "grid": [
+                [p.to_dict() if p else None for p in row]
+                for row in self.grid
+            ]
         }
 
     @classmethod
     def from_dict(cls, data: dict) -> Board:
-        board = cls(radius=data["radius"])
-        for key, players in data["stacks"].items():
-            board.stacks[key] = [Player(p) for p in players]
+        board = cls()
+        for r, row in enumerate(data["grid"]):
+            for c, cell in enumerate(row):
+                if cell is not None:
+                    board.grid[r][c] = Piece.from_dict(cell)
         return board

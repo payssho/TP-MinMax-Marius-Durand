@@ -1,25 +1,24 @@
 from game.board import Board, Player
-from game.coords import Cube
+from game.piece import piece_from_id
+from game.pos import Pos
 
 
 def test_empty_board():
-    b = Board(radius=3)
-    assert b.is_empty(Cube(3, 0, -3))
-    assert b.get_stack(Cube(3, 0, -3)) == []
+    b = Board()
+    assert len(b.empty_cells()) == 16
+    assert b.get(Pos(0, 0)) is None
 
 
-def test_place_and_stack():
-    b = Board(radius=3)
-    cell = Cube(3, 0, -3)
-    b.place(cell, Player.HUMAN)
-    b.place(cell, Player.AI)  # empile
-    assert b.get_stack(cell) == [Player.HUMAN, Player.AI]
-    assert b.top_owner(cell) == Player.AI
-
-
-def test_serialization_roundtrip():
-    b = Board(radius=3)
-    b.place(Cube(2, -1, -1), Player.HUMAN)
+def test_place_and_serialize():
+    b = Board()
+    p = piece_from_id(3)
+    b.place(Pos(1, 2), p)
+    assert b.get(Pos(1, 2)) == p
     data = b.to_dict()
-    b2 = Board.from_dict(data)
-    assert b2.to_dict() == data
+    restored = Board.from_dict(data)
+    assert restored.get(Pos(1, 2)) == p
+
+
+def test_player_opponent():
+    assert Player.HUMAN.opponent() == Player.AI
+    assert Player.AI.opponent() == Player.HUMAN

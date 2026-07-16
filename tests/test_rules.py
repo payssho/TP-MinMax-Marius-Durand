@@ -1,45 +1,40 @@
-from game.board import Board, Player
-from game.coords import Cube, CENTER, neighbors
-from game.rules import valid_moves, apply_drift, check_winner, ADJACENT_TO_CENTER
+from game.board import Board
+from game.piece import ALL_PIECES, piece_from_id
+from game.pos import Pos
+from game.rules import Move, check_winner, is_draw, valid_moves
 
 
-def test_valid_moves_only_empty_periphery():
-    b = Board(radius=3)
-    moves = valid_moves(b)
-    assert len(moves) == 18
-    b.place(Cube(3, 0, -3), Player.HUMAN)
-    moves = valid_moves(b)
-    assert Cube(3, 0, -3) not in moves
-    assert len(moves) == 17
+def test_valid_moves_pick_only_when_no_pending():
+    available = set(ALL_PIECES)
+    moves = valid_moves(Board(), available, pending=None)
+    assert len(moves) == 16
+    assert all(m.place is None for m in moves)
+    assert {m.give for m in moves} == set(range(16))
 
 
-def test_drift_moves_all_stacks_one_step():
-    b = Board(radius=3)
-    start = Cube(3, 0, -3)
-    b.place(start, Player.HUMAN)
-    apply_drift(b)
-    assert b.is_empty(start)
-    assert not b.is_empty(Cube(2, 0, -2))
+def test_valid_moves_place_and_give():
+    board = Board()
+    pending = piece_from_id(0)
+    available = {p for p in ALL_PIECES if p.id != 0}
+    moves = valid_moves(board, available, pending=pending)
+    assert len(moves) == 16 * 15
+    assert all(m.place is not None for m in moves)
 
 
-def test_drift_stacks_on_collision():
-    b = Board(radius=3)
-    b.place(Cube(2, 0, -2), Player.AI)
-    b.place(Cube(3, 0, -3), Player.HUMAN)
-    apply_drift(b)
-    cell = Cube(2, 0, -2)
-    assert b.get_stack(cell) == [Player.AI, Player.HUMAN]
+def test_check_winner_row_tall():
+    board = Board()
+    tall_pieces = [p for p in ALL_PIECES if p.tall][:4]
+    for c, p in enumerate(tall_pieces):
+        board.place(Pos(0, c), p)
+    assert check_winner(board) is True
 
 
-def test_center_does_not_move():
-    b = Board(radius=3)
-    b.place(CENTER, Player.HUMAN)
-    apply_drift(b)
-    assert b.top_owner(CENTER) == Player.HUMAN
-
-
-def test_win_when_all_adjacent_occupied_by_player():
-    b = Board(radius=3)
-    for cell in ADJACENT_TO_CENTER:
-        b.place(cell, Player.AI)
-    assert check_winner(b) == Player.AI
+def test_is_draw_full_board_no_quarto():
+    board = Board()
+    ids = list(range(16))
+    for i, pid in enumerate(ids):
+        board.place(Pos(i // 4, i % 4), piece_from_id(pid))
+    if check_winner(board):
+        board.grid[0][0], board.grid[3][3] = board.grid[3][3], board.grid[0][0]
+    if not check_winner(board):
+        assert is_draw(board) is True

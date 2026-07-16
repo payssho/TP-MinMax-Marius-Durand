@@ -7,8 +7,9 @@ from flask import Flask, jsonify, request, send_from_directory
 
 from ai.stub_ai import choose_move_stub
 from game.board import Player
-from game.coords import Cube
 from game.engine import GameState, IllegalMoveError
+from game.pos import Pos
+from game.rules import Move
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -16,16 +17,17 @@ app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
 games: dict[str, GameState] = {}
 
 
-def _cell_from_list(coords: list[int]) -> Cube:
-    return Cube(coords[0], coords[1], coords[2])
+def _parse_move(data: dict) -> Move:
+    place = Pos.from_list(data["place"]) if data.get("place") is not None else None
+    return Move(place=place, give=int(data["give"]))
 
 
 def _serialize_ai_result(result) -> dict:
     return {
-        "best_move": [result.best_move.q, result.best_move.r, result.best_move.s],
+        "best_move": result.best_move.to_dict(),
         "top_moves": [
             {
-                "cell": [m.cell.q, m.cell.r, m.cell.s],
+                "move": m.move.to_dict(),
                 "score": m.score,
                 "label": m.label,
             }
@@ -63,9 +65,9 @@ def play_move(game_id: str):
         return jsonify({"error": "Game not found"}), 404
     data = request.get_json()
     try:
-        cell = _cell_from_list(data["cell"])
-        state.play_move(cell)
-    except (IllegalMoveError, KeyError, ValueError) as e:
+        move = _parse_move(data)
+        state.play_move(move)
+    except (IllegalMoveError, KeyError, ValueError, TypeError) as e:
         return jsonify({"error": str(e)}), 400
     return jsonify(state.to_dict())
 

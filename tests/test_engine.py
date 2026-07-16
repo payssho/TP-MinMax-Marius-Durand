@@ -1,26 +1,39 @@
 import pytest
 
 from game.board import Player
-from game.coords import Cube, drift_step
 from game.engine import GameState, IllegalMoveError
+from game.piece import piece_from_id
+from game.pos import Pos
+from game.rules import Move
 
 
-def test_initial_state():
+def test_initial_state_human_picks_first():
     g = GameState()
     assert g.current_player == Player.HUMAN
-    assert g.winner is None
-    assert g.is_over is False
+    assert g.pending_piece is None
+    assert g.awaiting == "pick"
+    assert len(g.available_pieces) == 16
 
 
-def test_human_move_then_ai_turn():
+def test_pick_then_ai_turn():
     g = GameState()
-    cell = Cube(3, 0, -3)
-    g.play_move(cell)
+    g.play_move(Move(place=None, give=0))
     assert g.current_player == Player.AI
-    assert not g.board.is_empty(drift_step(cell))
+    assert g.pending_piece == piece_from_id(0)
+    assert g.awaiting == "place"
+    assert len(g.available_pieces) == 15
+
+
+def test_place_and_give():
+    g = GameState()
+    g.play_move(Move(place=None, give=0))
+    g.play_move(Move(place=Pos(1, 1), give=1))
+    assert g.board.get(Pos(1, 1)) == piece_from_id(0)
+    assert g.current_player == Player.HUMAN
+    assert g.pending_piece == piece_from_id(1)
 
 
 def test_illegal_move_raises():
     g = GameState()
     with pytest.raises(IllegalMoveError):
-        g.play_move(Cube(0, 0, 0))
+        g.play_move(Move(place=Pos(0, 0), give=1))

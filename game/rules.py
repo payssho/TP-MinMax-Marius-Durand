@@ -1,42 +1,52 @@
 from __future__ import annotations
 
-from game.board import Board, Player
-from game.coords import CENTER, Cube, drift_step, neighbors, periphery, to_key
+from dataclasses import dataclass
 
-ADJACENT_TO_CENTER: tuple[Cube, ...] = tuple(neighbors(CENTER))
-
-
-def valid_moves(board: Board) -> list[Cube]:
-    return [c for c in periphery(board.radius) if board.is_empty(c)]
+from game.board import Board
+from game.piece import Piece, pieces_share_attribute
+from game.pos import Pos, WIN_LINES
 
 
-def apply_drift(board: Board) -> None:
-    """Déplace chaque pile d'un pas vers le centre. Les collisions empilent."""
-    occupied = board.occupied_cells()
-    drift_targets = {cell: drift_step(cell) for cell in occupied}
-    targeted_cells = set(drift_targets.values())
+@dataclass(frozen=True)
+class Move:
+    place: Pos | None
+    give: int
 
-    new_stacks: dict[str, list[Player]] = {}
-    for cell in occupied:
-        stack = board.get_stack(cell)
-        if cell in targeted_cells and cell != CENTER:
-            dest = cell
-        else:
-            dest = drift_targets[cell]
-        key = to_key(dest)
-        new_stacks.setdefault(key, []).extend(stack)
-    board.stacks = new_stacks
+    def to_dict(self) -> dict:
+        return {
+            "place": self.place.to_dict() if self.place else None,
+            "give": self.give,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> Move:
+        place = Pos.from_list(data["place"]) if data["place"] is not None else None
+        return cls(place=place, give=data["give"])
 
 
-def check_winner(board: Board) -> Player | None:
-    for player in Player:
-        if all(
-            not board.is_empty(c) and player in board.get_stack(c)
-            for c in ADJACENT_TO_CENTER
-        ):
-            return player
-    return None
+def valid_moves(
+    board: Board,
+    available: set[Piece],
+    pending: Piece | None,
+) -> list[Move]:
+    if pending is None:
+        return [Move(place=None, give=p.id) for p in sorted(available, key=lambda x: x.id)]
+    moves: list[Move] = []
+    for cell in board.empty_cells():
+        for piece in available:
+            moves.append(Move(place=cell, give=piece.id))
+    return moves
+
+
+def check_winner(board: Board) -> bool:
+    for line in WIN_LINES:
+        pieces = tuple(board.get(p) for p in line)
+        if None in pieces:
+            continue
+        if pieces_share_attribute(pieces):  # type: ignore[arg-type]
+            return True
+    return False
 
 
 def is_draw(board: Board) -> bool:
-    return len(valid_moves(board)) == 0 and check_winner(board) is None
+    return board.is_full() and not check_winner(board)
