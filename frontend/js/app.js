@@ -1,10 +1,19 @@
 import { renderBoard } from "./board.js";
 import { renderAIPanel } from "./ai-panel.js";
 
+const AI_THINK_MS = 900;
+const HIGHLIGHT_MS = 2200;
+
 let gameId = null;
 let selectedPlace = null;
 let lastState = null;
 let lastAnalysis = null;
+let aiHighlight = null; // [row, col] case placée par l'IA
+let highlightTimer = null;
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 async function api(path, options = {}) {
   const res = await fetch(path, {
@@ -29,10 +38,10 @@ function updateStatus(state) {
     el.textContent = state.available_pieces.length > 0
       ? "Pièce placée — choisissez une pièce à donner à l'IA"
       : "Dernière pièce…";
+  } else if (state.current_player === "ai") {
+    el.textContent = "L'IA réfléchit…";
   } else {
-    el.textContent = state.current_player === "human"
-      ? "À vous : placez la pièce reçue sur une case vide"
-      : "L'IA joue...";
+    el.textContent = "À vous : placez la pièce reçue sur une case vide";
   }
 }
 
@@ -45,10 +54,29 @@ function refreshUI(state, analysis = null) {
     document.getElementById("pending-area"),
     state,
     onHumanAction,
-    selectedPlace
+    selectedPlace,
+    aiHighlight
   );
   renderAIPanel(document.getElementById("ai-panel"), lastAnalysis);
   updateStatus(state);
+}
+
+function setAiHighlight(cell) {
+  if (highlightTimer) clearTimeout(highlightTimer);
+  aiHighlight = cell;
+  highlightTimer = setTimeout(() => {
+    aiHighlight = null;
+    if (lastState) refreshUI(lastState);
+  }, HIGHLIGHT_MS);
+}
+
+function extractAiPlace(analysis, state) {
+  if (analysis?.best_move?.place) return analysis.best_move.place;
+  for (let i = state.history.length - 1; i >= 0; i--) {
+    const h = state.history[i];
+    if (h.action === "place" && h.by === "ai") return h.cell;
+  }
+  return null;
 }
 
 async function submitMove(body) {
@@ -59,6 +87,7 @@ async function submitMove(body) {
   selectedPlace = null;
   refreshUI(state);
   if (!state.is_over && state.current_player === "ai") {
+    await sleep(AI_THINK_MS);
     await triggerAIMove();
   }
 }
@@ -66,6 +95,8 @@ async function submitMove(body) {
 async function triggerAIMove() {
   const data = await api(`/api/games/${gameId}/ai-move`, { method: "POST" });
   selectedPlace = null;
+  const placed = extractAiPlace(data.ai_analysis, data.state);
+  if (placed) setAiHighlight(placed);
   refreshUI(data.state, data.ai_analysis);
 }
 
@@ -78,10 +109,8 @@ async function onHumanAction(action) {
     return;
   }
 
-  // Phase place : d'abord cliquer une case → aperçu immédiat
   if (action.type === "place") {
     selectedPlace = [action.row, action.col];
-    // Victoire / dernière case / plateau plein : valider tout de suite
     const endsGame = stateRes.valid_moves.some(
       (m) =>
         m.place &&
@@ -97,7 +126,6 @@ async function onHumanAction(action) {
     return;
   }
 
-  // Puis cliquer une pièce de la réserve à donner
   if (action.type === "give" && selectedPlace) {
     await submitMove({ place: selectedPlace, give: action.pieceId });
   }
@@ -108,6 +136,7 @@ async function init() {
   gameId = data.game_id;
   selectedPlace = null;
   lastAnalysis = null;
+  aiHighlight = null;
   refreshUI(data.state);
 }
 

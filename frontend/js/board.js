@@ -3,7 +3,7 @@ import { renderPiece } from "./pieces.js";
 const CELL = 80;
 const PAD = 20;
 
-export function renderBoard(boardEl, poolEl, pendingEl, state, onAction, selectedPlace = null) {
+export function renderBoard(boardEl, poolEl, pendingEl, state, onAction, selectedPlace = null, aiHighlight = null) {
   boardEl.innerHTML = "";
   poolEl.innerHTML = "";
   pendingEl.innerHTML = "";
@@ -16,6 +16,7 @@ export function renderBoard(boardEl, poolEl, pendingEl, state, onAction, selecte
     valid_moves.filter((m) => m.give !== null && m.give !== undefined).map((m) => m.give)
   );
   const selectedKey = selectedPlace ? selectedPlace.join(",") : null;
+  const aiKey = aiHighlight ? aiHighlight.join(",") : null;
   const canPlace = awaiting === "place" && current_player === "human" && !winner;
 
   if (pending_piece && canPlace && !selectedPlace) {
@@ -31,6 +32,8 @@ export function renderBoard(boardEl, poolEl, pendingEl, state, onAction, selecte
       : "Dernière pièce placée";
   } else if (awaiting === "pick" && current_player === "human" && !winner) {
     pendingEl.textContent = "Choisissez une pièce à donner à l'IA.";
+  } else if (current_player === "ai" && !winner) {
+    pendingEl.textContent = "L'IA place la pièce…";
   }
 
   for (let r = 0; r < 4; r++) {
@@ -46,6 +49,9 @@ export function renderBoard(boardEl, poolEl, pendingEl, state, onAction, selecte
       const key = `${r},${c}`;
       const piece = board.grid[r][c];
       const isSelected = selectedKey === key;
+      const isAiPlace = aiKey === key;
+
+      if (isAiPlace) rect.classList.add("ai-placed");
 
       if (!piece && validPlaces.has(key) && canPlace) {
         rect.classList.add("playable");
@@ -55,15 +61,14 @@ export function renderBoard(boardEl, poolEl, pendingEl, state, onAction, selecte
       boardEl.appendChild(rect);
 
       if (piece) {
-        renderPiece(boardEl, x, y + 14, 48, piece);
+        const g = renderPiece(boardEl, x, y + 14, 48, piece);
+        if (isAiPlace) g.classList.add("piece-ai-just-placed");
       } else if (isSelected && pending_piece) {
-        // Aperçu immédiat de la pièce en cours de placement
         renderPiece(boardEl, x, y + 14, 48, pending_piece);
       }
     }
   }
 
-  // Grille fixe 4×4 : chaque id garde sa case (pas de compactage)
   const availableById = new Map(available_pieces.map((p) => [p.id, p]));
   const canPick = awaiting === "pick" && current_player === "human" && !winner;
   const canGiveAfterPlace = canPlace && !!selectedPlace && available_pieces.length > 0;
@@ -74,7 +79,7 @@ export function renderBoard(boardEl, poolEl, pendingEl, state, onAction, selecte
     const x = 40 + col * 80;
     const y = 70 + row * 85;
     const piece = availableById.get(id);
-    if (!piece) continue; // case vide : pièce déjà utilisée / en attente
+    if (!piece) continue;
     const interactive = (canPick || canGiveAfterPlace) && validGives.has(piece.id);
     const g = renderPiece(poolEl, x, y, 46, piece, { interactive });
     if (interactive) {

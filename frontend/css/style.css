@@ -139,6 +139,47 @@ main {
   stroke-width: 3;
 }
 
+.board-cell.ai-placed {
+  fill: #4a3a18;
+  stroke: var(--accent);
+  stroke-width: 3;
+  animation: ai-cell-pulse 0.9s ease-out 2;
+}
+
+.piece-ai-just-placed {
+  animation: ai-piece-pop 0.7s ease-out;
+}
+
+@keyframes ai-cell-pulse {
+  0% {
+    stroke-width: 1.5;
+    fill: #2a1f16;
+  }
+  40% {
+    stroke-width: 4;
+    fill: #6b5420;
+  }
+  100% {
+    stroke-width: 3;
+    fill: #4a3a18;
+  }
+}
+
+@keyframes ai-piece-pop {
+  0% {
+    opacity: 0.2;
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 12px var(--accent));
+  }
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px var(--accent));
+  }
+}
+
 .piece-interactive {
   cursor: pointer;
 }
