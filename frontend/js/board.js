@@ -63,17 +63,22 @@ export function renderBoard(boardEl, poolEl, pendingEl, state, onAction, selecte
     }
   }
 
+  // Grille fixe 4×4 : chaque id garde sa case (pas de compactage)
+  const availableById = new Map(available_pieces.map((p) => [p.id, p]));
   const canPick = awaiting === "pick" && current_player === "human" && !winner;
   const canGiveAfterPlace = canPlace && !!selectedPlace && available_pieces.length > 0;
-  available_pieces.forEach((piece, i) => {
-    const col = i % 4;
-    const row = Math.floor(i / 4);
+
+  for (let id = 0; id < 16; id++) {
+    const col = id % 4;
+    const row = Math.floor(id / 4);
     const x = 40 + col * 80;
     const y = 70 + row * 85;
+    const piece = availableById.get(id);
+    if (!piece) continue; // case vide : pièce déjà utilisée / en attente
     const interactive = (canPick || canGiveAfterPlace) && validGives.has(piece.id);
     const g = renderPiece(poolEl, x, y, 46, piece, { interactive });
     if (interactive) {
       g.addEventListener("click", () => onAction({ type: "give", pieceId: piece.id }));
     }
-  });
+  }
 }
