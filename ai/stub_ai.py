@@ -34,4 +34,6 @@ def choose_move_stub(state: GameState, depth: int = 3) -> AIResult:
 def _label_for_move(move: Move) -> str:
     if move.place is None:
         return f"Donne pièce #{move.give} à l'adversaire"
+    if move.give is None:
+        return f"Place en ({move.place.row},{move.place.col})"
     return f"Place en ({move.place.row},{move.place.col}), donne #{move.give}"

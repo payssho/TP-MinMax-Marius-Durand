@@ -7,19 +7,62 @@
 </head>
 <body>
   <header>
-    <h1>Quarto</h1>
-    <p class="subtitle">Alignez 4 pièces partageant un attribut — Humain vs IA</p>
+    <div class="header-text">
+      <h1>Quarto</h1>
+      <p class="subtitle">Alignez 4 pièces partageant un attribut — Humain vs IA</p>
+    </div>
+    <button type="button" id="btn-rules" class="btn-rules">Règles</button>
   </header>
+
   <main>
-    <section id="game-section">
+    <section id="board-column">
       <div id="pending-area"></div>
       <svg id="board" viewBox="0 0 360 360"></svg>
       <div id="status"></div>
-      <h3 class="pool-title">Réserve</h3>
-      <svg id="piece-pool" viewBox="0 0 320 320"></svg>
     </section>
-    <aside id="ai-panel"></aside>
+
+    <section id="pool-column" class="panel">
+      <h3 class="pool-title">Réserve</h3>
+      <svg id="piece-pool" viewBox="0 0 320 360"></svg>
+    </section>
+
+    <aside id="ai-panel" class="panel"></aside>
   </main>
+
+  <dialog id="rules-dialog">
+    <div class="dialog-header">
+      <h2>Règles du Quarto</h2>
+      <button type="button" id="btn-close-rules" class="btn-close" aria-label="Fermer">×</button>
+    </div>
+    <ol class="rules-list">
+      <li>Plateau <strong>4×4</strong>, <strong>16 pièces</strong> uniques.</li>
+      <li>À votre tour : <strong>choisissez une pièce</strong> dans la réserve et donnez-la à l'IA.</li>
+      <li>L'IA <strong>place</strong> la pièce sur une case vide, puis vous en <strong>donne une autre</strong>.</li>
+      <li>Vous <strong>placez</strong> la pièce reçue, puis en <strong>choisissez une</strong> pour l'IA.</li>
+      <li><strong>Victoire (Quarto)</strong> : 4 pièces alignées (ligne, colonne ou diagonale) partageant <em>au moins un</em> attribut commun.</li>
+    </ol>
+    <h3 class="legend-title">Les 4 attributs</h3>
+    <div class="legend-grid">
+      <div class="legend-item">
+        <svg class="legend-svg" viewBox="0 0 60 60"></svg>
+        <span>Grand vs petit<br><em>hauteur du pion</em></span>
+      </div>
+      <div class="legend-item">
+        <svg class="legend-svg" viewBox="0 0 60 60"></svg>
+        <span>Clair vs foncé<br><em>couleur du bois</em></span>
+      </div>
+      <div class="legend-item">
+        <svg class="legend-svg" viewBox="0 0 60 60"></svg>
+        <span>Rond vs carré<br><em>forme de la base</em></span>
+      </div>
+      <div class="legend-item">
+        <svg class="legend-svg" viewBox="0 0 60 60"></svg>
+        <span>Plein vs creux<br><em>trou au centre</em></span>
+      </div>
+    </div>
+  </dialog>
+
   <script type="module" src="/js/app.js"></script>
+  <script type="module" src="/js/legend.js"></script>
 </body>
 </html>

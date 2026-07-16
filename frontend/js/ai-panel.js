@@ -1,5 +1,6 @@
 function describeMove(m) {
   if (!m.place) return `Donner pièce #${m.give}`;
+  if (m.give === null || m.give === undefined) return `Placer (${m.place.join(",")})`;
   return `Placer (${m.place.join(",")}), donner #${m.give}`;
 }
 

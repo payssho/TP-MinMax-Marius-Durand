@@ -3,7 +3,7 @@ import { renderPiece } from "./pieces.js";
 const CELL = 80;
 const PAD = 20;
 
-export function renderBoard(boardEl, poolEl, pendingEl, state, onAction) {
+export function renderBoard(boardEl, poolEl, pendingEl, state, onAction, selectedPlace = null) {
   boardEl.innerHTML = "";
   poolEl.innerHTML = "";
   pendingEl.innerHTML = "";
@@ -12,15 +12,23 @@ export function renderBoard(boardEl, poolEl, pendingEl, state, onAction) {
   const validPlaces = new Set(
     valid_moves.filter((m) => m.place).map((m) => m.place.join(","))
   );
-  const validGives = new Set(valid_moves.map((m) => m.give));
+  const validGives = new Set(
+    valid_moves.filter((m) => m.give !== null && m.give !== undefined).map((m) => m.give)
+  );
+  const selectedKey = selectedPlace ? selectedPlace.join(",") : null;
+  const canPlace = awaiting === "place" && current_player === "human" && !winner;
 
-  if (pending_piece && current_player === "human" && !winner) {
-    pendingEl.textContent = "Pièce à placer (choisie par l'IA) :";
+  if (pending_piece && canPlace && !selectedPlace) {
+    pendingEl.textContent = "Pièce à placer : cliquez sur une case vide";
     const mini = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     mini.setAttribute("width", "48");
-    mini.setAttribute("height", "48");
+    mini.setAttribute("height", "64");
     pendingEl.appendChild(mini);
-    renderPiece(mini, 24, 28, 40, pending_piece);
+    renderPiece(mini, 24, 42, 40, pending_piece);
+  } else if (pending_piece && canPlace && selectedPlace) {
+    pendingEl.textContent = available_pieces.length > 0
+      ? "Pièce placée — choisissez maintenant une pièce à donner à l'IA"
+      : "Dernière pièce placée";
   } else if (awaiting === "pick" && current_player === "human" && !winner) {
     pendingEl.textContent = "Choisissez une pièce à donner à l'IA.";
   }
@@ -37,26 +45,33 @@ export function renderBoard(boardEl, poolEl, pendingEl, state, onAction) {
       rect.classList.add("board-cell");
       const key = `${r},${c}`;
       const piece = board.grid[r][c];
-      if (!piece && validPlaces.has(key) && current_player === "human" && !winner) {
+      const isSelected = selectedKey === key;
+
+      if (!piece && validPlaces.has(key) && canPlace) {
         rect.classList.add("playable");
+        if (isSelected) rect.classList.add("selected");
         rect.addEventListener("click", () => onAction({ type: "place", row: r, col: c }));
       }
       boardEl.appendChild(rect);
+
       if (piece) {
-        renderPiece(boardEl, x, y, 50, piece);
+        renderPiece(boardEl, x, y + 14, 48, piece);
+      } else if (isSelected && pending_piece) {
+        // Aperçu immédiat de la pièce en cours de placement
+        renderPiece(boardEl, x, y + 14, 48, pending_piece);
       }
     }
   }
 
+  const canGive = canPlace && selectedPlace && available_pieces.length > 0;
   available_pieces.forEach((piece, i) => {
     const col = i % 4;
     const row = Math.floor(i / 4);
     const x = 40 + col * 80;
-    const y = 50 + row * 80;
-    const g = renderPiece(poolEl, x, y, 44, piece, {
-      interactive: validGives.has(piece.id) && current_player === "human" && !winner,
-    });
-    if (validGives.has(piece.id) && current_player === "human" && !winner) {
+    const y = 70 + row * 85;
+    const interactive = canGive && validGives.has(piece.id);
+    const g = renderPiece(poolEl, x, y, 46, piece, { interactive });
+    if (interactive) {
       g.addEventListener("click", () => onAction({ type: "give", pieceId: piece.id }));
     }
   });

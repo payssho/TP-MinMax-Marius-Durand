@@ -67,6 +67,9 @@ class GameState:
             self.pending_piece = None
             return
 
+        if move.give is None:
+            raise IllegalMoveError("Must give a piece to the opponent")
+
         give_piece = piece_from_id(move.give)
         self.available_pieces.remove(give_piece)
         self.pending_piece = give_piece

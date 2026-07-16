@@ -19,7 +19,8 @@ games: dict[str, GameState] = {}
 
 def _parse_move(data: dict) -> Move:
     place = Pos.from_list(data["place"]) if data.get("place") is not None else None
-    return Move(place=place, give=int(data["give"]))
+    give = data.get("give")
+    return Move(place=place, give=None if give is None else int(give))
 
 
 def _serialize_ai_result(result) -> dict:

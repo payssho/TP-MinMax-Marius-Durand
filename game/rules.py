@@ -10,7 +10,7 @@ from game.pos import Pos, WIN_LINES
 @dataclass(frozen=True)
 class Move:
     place: Pos | None
-    give: int
+    give: int | None  # None = aucun don (dernier placement)
 
     def to_dict(self) -> dict:
         return {
@@ -33,8 +33,12 @@ def valid_moves(
         return [Move(place=None, give=p.id) for p in sorted(available, key=lambda x: x.id)]
     moves: list[Move] = []
     for cell in board.empty_cells():
-        for piece in available:
-            moves.append(Move(place=cell, give=piece.id))
+        if not available:
+            # Dernière pièce : placement seul
+            moves.append(Move(place=cell, give=None))
+        else:
+            for piece in available:
+                moves.append(Move(place=cell, give=piece.id))
     return moves
 
 
