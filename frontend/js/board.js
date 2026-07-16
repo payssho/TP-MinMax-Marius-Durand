@@ -19,21 +19,13 @@ export function renderBoard(boardEl, poolEl, pendingEl, state, onAction, selecte
   const aiKey = aiHighlight ? aiHighlight.join(",") : null;
   const canPlace = awaiting === "place" && current_player === "human" && !winner;
 
-  if (pending_piece && canPlace && !selectedPlace) {
-    pendingEl.textContent = "Pièce à placer : cliquez sur une case vide";
+  // Zone fixe : uniquement l'aperçu de la pièce à placer (messages → header)
+  if (pending_piece && canPlace) {
     const mini = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     mini.setAttribute("width", "48");
     mini.setAttribute("height", "64");
     pendingEl.appendChild(mini);
     renderPiece(mini, 24, 42, 40, pending_piece);
-  } else if (pending_piece && canPlace && selectedPlace) {
-    pendingEl.textContent = available_pieces.length > 0
-      ? "Pièce placée — choisissez maintenant une pièce à donner à l'IA"
-      : "Dernière pièce placée";
-  } else if (awaiting === "pick" && current_player === "human" && !winner) {
-    pendingEl.textContent = "Choisissez une pièce à donner à l'IA.";
-  } else if (current_player === "ai" && !winner) {
-    pendingEl.textContent = "L'IA place la pièce…";
   }
 
   for (let r = 0; r < 4; r++) {

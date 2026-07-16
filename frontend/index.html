@@ -11,14 +11,14 @@
       <h1>Quarto</h1>
       <p class="subtitle">Alignez 4 pièces partageant un attribut — Humain vs IA</p>
     </div>
+    <p id="status" class="header-status" aria-live="polite"></p>
     <button type="button" id="btn-rules" class="btn-rules">Règles</button>
   </header>
 
   <main>
     <section id="board-column">
-      <div id="pending-area"></div>
+      <div id="pending-area" aria-hidden="true"></div>
       <svg id="board" viewBox="0 0 360 360"></svg>
-      <div id="status"></div>
     </section>
 
     <section id="pool-column" class="panel">
