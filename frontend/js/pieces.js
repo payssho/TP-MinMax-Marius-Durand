@@ -116,6 +116,7 @@ function renderSquarePiece(g, piece, hw, depth, bodyH, footY, pal) {
   const topY = footY - bodyH;
   const skew = depth * 0.55;
 
+  // Coin arrière (haut de l'écran) et avant (bas = vers le spectateur)
   const bl = [-hw, footY];
   const br = [hw, footY];
   const fl = [-hw + skew, footY + depth];
@@ -131,7 +132,7 @@ function renderSquarePiece(g, piece, hw, depth, bodyH, footY, pal) {
     fill: "rgba(0,0,0,0.4)",
   }));
 
-  // Faces latérales toujours opaques
+  // Bloc plein : 3 faces visibles (gauche, droite, avant)
   g.appendChild(el("polygon", {
     points: [...bl, ...fl, ...tfl, ...tbl].join(" "),
     fill: pal.leftFace, stroke: pal.rim, "stroke-width": 0.8,
@@ -140,8 +141,13 @@ function renderSquarePiece(g, piece, hw, depth, bodyH, footY, pal) {
     points: [...br, ...fr, ...tfr, ...tbr].join(" "),
     fill: pal.rightFace, stroke: pal.rim, "stroke-width": 0.8,
   }));
+  // Face avant — sans elle le carré paraît « ouvert / à moitié vide »
+  g.appendChild(el("polygon", {
+    points: [...fl, ...fr, ...tfr, ...tfl].join(" "),
+    fill: pal.side, stroke: pal.rim, "stroke-width": 0.8,
+  }));
 
-  // Dessus toujours opaque
+  // Dessus opaque
   g.appendChild(el("polygon", {
     points: [...tbl, ...tbr, ...tfr, ...tfl].join(" "),
     fill: pal.top, stroke: pal.rim, "stroke-width": 1.2,
@@ -156,7 +162,7 @@ function renderSquarePiece(g, piece, hw, depth, bodyH, footY, pal) {
     fill: "rgba(255,255,255,0.12)",
   }));
 
-  // Creux = trou isométrique sur le dessus uniquement
+  // Creux = trou sur le dessus uniquement (structure du bloc reste pleine)
   if (!piece.solid) {
     const holeHw = hw * 0.4;
     const holeDepth = depth * 0.4;

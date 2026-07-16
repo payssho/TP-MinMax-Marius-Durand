@@ -63,13 +63,14 @@ export function renderBoard(boardEl, poolEl, pendingEl, state, onAction, selecte
     }
   }
 
-  const canGive = canPlace && selectedPlace && available_pieces.length > 0;
+  const canPick = awaiting === "pick" && current_player === "human" && !winner;
+  const canGiveAfterPlace = canPlace && !!selectedPlace && available_pieces.length > 0;
   available_pieces.forEach((piece, i) => {
     const col = i % 4;
     const row = Math.floor(i / 4);
     const x = 40 + col * 80;
     const y = 70 + row * 85;
-    const interactive = canGive && validGives.has(piece.id);
+    const interactive = (canPick || canGiveAfterPlace) && validGives.has(piece.id);
     const g = renderPiece(poolEl, x, y, 46, piece, { interactive });
     if (interactive) {
       g.addEventListener("click", () => onAction({ type: "give", pieceId: piece.id }));

@@ -24,6 +24,14 @@ class Move:
         return cls(place=place, give=data["give"])
 
 
+def _placement_ends_game(board: Board, cell: Pos, piece: Piece) -> bool:
+    """Simule un placement : vrai si Quarto ou plateau plein."""
+    board.place(cell, piece)
+    ends = check_winner(board) or board.is_full()
+    board.grid[cell.row][cell.col] = None
+    return ends
+
+
 def valid_moves(
     board: Board,
     available: set[Piece],
@@ -33,8 +41,11 @@ def valid_moves(
         return [Move(place=None, give=p.id) for p in sorted(available, key=lambda x: x.id)]
     moves: list[Move] = []
     for cell in board.empty_cells():
+        # Victoire / nulle immédiate → pas besoin de donner une pièce
+        if _placement_ends_game(board, cell, pending):
+            moves.append(Move(place=cell, give=None))
+            continue
         if not available:
-            # Dernière pièce : placement seul
             moves.append(Move(place=cell, give=None))
         else:
             for piece in available:

@@ -29,6 +29,20 @@ def test_check_winner_row_tall():
     assert check_winner(board) is True
 
 
+def test_winning_place_needs_no_give():
+    """Un placement qui fait Quarto est un coup sans pièce à donner."""
+    board = Board()
+    tall = [p for p in ALL_PIECES if p.tall]
+    for c, p in enumerate(tall[:3]):
+        board.place(Pos(0, c), p)
+    pending = tall[3]
+    available = {p for p in ALL_PIECES if p not in tall[:3] and p != pending}
+    moves = valid_moves(board, available, pending=pending)
+    winning = [m for m in moves if m.place == Pos(0, 3)]
+    assert any(m.give is None for m in winning)
+    assert all(m.give is None for m in winning)
+
+
 def test_is_draw_full_board_no_quarto():
     board = Board()
     ids = list(range(16))

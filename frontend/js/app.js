@@ -81,8 +81,15 @@ async function onHumanAction(action) {
   // Phase place : d'abord cliquer une case → aperçu immédiat
   if (action.type === "place") {
     selectedPlace = [action.row, action.col];
-    // Dernière pièce : valider tout de suite (pas de don)
-    if (stateRes.available_pieces.length === 0) {
+    // Victoire / dernière case / plateau plein : valider tout de suite
+    const endsGame = stateRes.valid_moves.some(
+      (m) =>
+        m.place &&
+        m.place[0] === action.row &&
+        m.place[1] === action.col &&
+        (m.give === null || m.give === undefined)
+    );
+    if (endsGame) {
       await submitMove({ place: selectedPlace, give: null });
       return;
     }
