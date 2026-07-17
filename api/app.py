@@ -5,7 +5,7 @@ from pathlib import Path
 
 from flask import Flask, jsonify, request, send_from_directory
 
-from ai.stub_ai import choose_move_stub
+from ai.minmax import choose_move
 from game.board import Player
 from game.engine import GameState, IllegalMoveError
 from game.pos import Pos
@@ -88,7 +88,7 @@ def ai_move(game_id: str):
         return jsonify({"error": "Game is over"}), 400
     if state.current_player != Player.AI:
         return jsonify({"error": "Not AI turn"}), 400
-    result = choose_move_stub(state)
+    result = choose_move(state)
     state.play_move(result.best_move)
     return jsonify({
         "state": state.to_dict(),
