@@ -32,7 +32,7 @@ def minmax(state, depth, alpha, beta, joueur, compteur):
                 alpha = meilleur
         return meilleur
 
-    #le deuxième bloc calcul le score le meilleur score du joureur contre l'IA donc le pire pour l'IA
+    #le deuxième bloc calcul le meilleur score du joureur contre l'IA donc le pire pour l'IA
     meilleur = INFINI
     for coup in coups:
         copie = copy.deepcopy(state)
@@ -48,6 +48,7 @@ def minmax(state, depth, alpha, beta, joueur, compteur):
 
 
 def choose_move(state: GameState, depth: int = 3) -> AIResult:
+    """Choix du meilleur coup pour l'IA"""
     coups = valid_moves(state.board, state.available_pieces, state.pending_piece)
     if len(coups) == 0:
         raise ValueError("No valid moves")

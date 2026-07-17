@@ -29,7 +29,7 @@ def evaluate(state: GameState, player: Player) -> float:
             continue
 
         menace = 0
-        # je teste les 4 attributs un par un pour voir si la ligne est gagnable
+        # test les 4 attributs un par un pour voir si la ligne est gagnable
         for attr in ["tall", "light", "round", "solid"]:
             ok = True
             ref = getattr(pieces[0], attr)
@@ -62,7 +62,7 @@ def evaluate(state: GameState, player: Player) -> float:
             if gagne:
                 break
 
-        # le score augmente si on peut gagner direct pour favoriser à tout prix
+        # le score augmente si on peut gagner direct pour favoriser ce scénario
         if gagne:
             if state.current_player == player:
                 score += 200
